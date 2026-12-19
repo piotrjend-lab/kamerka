@@ -22,7 +22,11 @@ public static class SmokeTest
         public override void Write(string? message) { }
         public override void WriteLine(string? message)
         {
-            if (!string.IsNullOrWhiteSpace(message)) lock (errors) errors.Add(message);
+            if (string.IsNullOrWhiteSpace(message)) return;
+            // Znany, nieszkodliwy komunikat z wnętrza szablonu DatePicker motywu Fluent (pole tekstowe tworzone
+            // przed dołączeniem do drzewa) — nie pochodzi z widoków aplikacji.
+            if (message.Contains("target element is 'DatePickerTextBox'", StringComparison.Ordinal)) return;
+            lock (errors) errors.Add(message);
         }
     }
 

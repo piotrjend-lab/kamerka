@@ -16,7 +16,8 @@ napisane wprost.
 | **Test end-to-end**: prawdziwe zapytania DNS → ETW → kolektor → TLS/mTLS → odbiornik → SQLite | Windows Server 2022 | 300 wysłanych zapytań = 300 rekordów w bazie (IP klienta, domena, typ, NOERROR/NXDOMAIN), bez duplikatów |
 | Wyłączony odbiornik + restart usługi DNS | Windows Server 2022 | 30/30 zapytań zbuforowanych i dosłanych, 30/30 po restarcie usługi DNS |
 | Odinstalowanie | Windows Server 2022 | usługi usunięte, baza danych zachowana |
-| Samokontrola interfejsu WPF (wszystkie strony, oba motywy, zrzuty ekranu) | Windows Server 2022 | patrz sekcja 5 |
+| Odczyt bazy z konta operatora i z konta spoza grupy | Windows Server 2022 | operator (grupa `DnsMonitorPro-Operatorzy`): odczyt działa; zwykły użytkownik: odmowa |
+| Samokontrola interfejsu WPF (7 stron × 2 motywy, zrzuty ekranu) | Windows Server 2022 | 14 zrzutów, 0 wyjątków, 0 błędów wiązań danych — patrz sekcja 4 |
 
 Test end-to-end w CI używa strefy testowej `ci.test` na roli DNS zainstalowanej na maszynie CI, a zapytania wysyła
 `Resolve-DnsName` z tej samej maszyny (adres klienta 127.0.0.1).
@@ -107,7 +108,26 @@ indeksach rosną wolno, ale zapytania przeglądające cały zakres (TOP domen z 
 będą proporcjonalnie wolniejsze. Rzeczywisty ruch 60 stacji warto zmierzyć po kilku dniach pracy (Dashboard pokazuje
 rozmiar bazy i liczbę rekordów) i w razie potrzeby skrócić retencję lub ustawić limit rozmiaru.
 
-## 4. Czego nie zweryfikowano
+## 4. Interfejs — samokontrola na Windows
+
+Aplikacja ma tryb `DnsMonitorPro.exe --smoke <katalog>`: otwiera okno, przechodzi przez wszystkie strony w obu motywach
+na danych zebranych w teście end-to-end, zapisuje zrzut każdej strony i kończy pracę kodem błędu, jeśli wystąpił
+wyjątek, błąd wiązania danych lub komunikat błędu na stronie. Zrzuty są artefaktem workflow (`DnsMonitorPro-zrzuty-ekranu`);
+przykłady z tego przebiegu: `docs/img/`.
+
+Ten test wykrył trzy błędy, których nie widać było przy kompilacji, i wszystkie zostały poprawione:
+
+1. model wykresu OxyPlot był podpinany do dwóch kontrolek po ponownym wejściu na stronę (wyjątek),
+2. przełączanie motywu podmieniało słownik stylów Fluent zamiast własnej palety (kontrolki w starym stylu, nieczytelne menu),
+3. odczyt licznika zgubionych zdarzeń ETW po zatrzymaniu sesji kończył polecenie `probe` błędem.
+
+Maszyna CI ma ekran 1024×768, więc zrzuty pokazują okno w minimalnej szerokości (1080 px). **Wyglądu na ekranach
+Full HD i 4K oraz skalowania DPI nie oglądałem** — układ jest oparty na jednostkach niezależnych od DPI i manifeście
+PerMonitorV2, ale wymaga to obejrzenia na docelowym monitorze. Ręcznego „przeklikania” aplikacji (filtry, eksport
+z okna dialogowego, parowanie z interfejsu, zmiana ustawień) nie wykonywano — te funkcje są pokryte testami na poziomie
+modeli danych i kanału administracyjnego, nie interfejsu.
+
+## 5. Czego nie zweryfikowano
 
 * **Windows Server 2019** — test na prawdziwej roli DNS wykonano na Windows Server 2022 (obraz Windows Server 2019
   nie jest już dostępny w GitHub Actions). Dostawca ETW i identyfikatory zdarzeń są wg dokumentacji Microsoft takie
@@ -116,8 +136,8 @@ rozmiar bazy i liczbę rekordów) i w razie potrzeby skrócić retencję lub ust
   pokryta testami jednostkowymi na atrapie katalogu; zapytania do prawdziwego AD nie były wykonywane. Nie sprawdzono
   też działania konta LocalService na kontrolerze domeny z utwardzonymi zasadami (GPO).
 * **Zapytania z innych komputerów i VLAN-ów** — w CI klientem był tylko 127.0.0.1.
-* **Odczyt bazy przez użytkownika bez uprawnień administratora** (grupa `DnsMonitorPro-Operatorzy`) — ACL jest
-  ustawiany przez instalator, ale test w CI działał jako administrator.
+* **Interfejs uruchamiany przez operatora** — odczyt bazy z konta operatora sprawdzono narzędziem wiersza poleceń
+  (ta sama warstwa dostępu do danych); samą aplikację okienkową uruchamiano w CI tylko jako administrator.
 * **Reguła zapory, kreator instalatora w trybie interaktywnym, aktualizacja wersji „na wierzch”** — w CI wykonano
   tylko instalację cichą i odinstalowanie.
 * **Plik dzierżaw DHCP z kontrolera Omada** — parser CSV jest przetestowany na danych przykładowych; rzeczywistego

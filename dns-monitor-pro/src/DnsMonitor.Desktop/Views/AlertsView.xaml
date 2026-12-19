@@ -27,14 +27,32 @@
                     </DataGridTextColumn>
                     <DataGridTextColumn Header="Ostatnia aktualizacja" Binding="{Binding Time, Mode=OneWay}" SortMemberPath="Row.Updated" Width="165"/>
                     <DataGridTextColumn Header="IP klienta" Binding="{Binding Row.ClientIp, Mode=OneWay}" Width="130"/>
-                    <DataGridTextColumn Header="Komputer" Binding="{Binding ComputerText, Mode=OneWay}" Width="2*"/>
-                    <DataGridTextColumn Header="Opis" Binding="{Binding Row.Title, Mode=OneWay}" Width="3*"/>
+                    <DataGridTextColumn Header="Komputer" Binding="{Binding ComputerText, Mode=OneWay}" Width="2*" MinWidth="150"/>
+                    <DataGridTextColumn Header="Opis" Binding="{Binding Row.Title, Mode=OneWay}" Width="3*" MinWidth="220"/>
                 </DataGrid.Columns>
             </DataGrid>
             <Border Grid.Column="1" Style="{StaticResource Card}" Margin="0,0,12,0">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
+                  <StackPanel>
+                    <TextBlock Text="UZASADNIENIE ALERTU" Style="{StaticResource CardTitle}"/>
+                    <TextBlock Text="Wybierz alert z listy, aby zobaczyć, które przesłanki go wywołały." TextWrapping="Wrap">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource Muted}">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Selected}" Value="{x:Null}"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
                     <StackPanel DataContext="{Binding Selected}">
-                        <TextBlock Text="UZASADNIENIE ALERTU" Style="{StaticResource CardTitle}"/>
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
                         <TextBlock Text="{Binding Row.Title}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" Foreground="{DynamicResource TextBrush}"/>
                         <TextBlock Style="{StaticResource Muted}" Margin="0,6,0,0">
                             <Run Text="Poziom: "/><Run Text="{Binding SeverityText, Mode=OneWay}" FontWeight="SemiBold"/>
@@ -60,6 +78,7 @@
                         <Button Content="Potwierdź zapoznanie się z alertem" Margin="0,14,0,0" HorizontalAlignment="Left"
                                 Command="{Binding DataContext.AcknowledgeCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
                     </StackPanel>
+                  </StackPanel>
                 </ScrollViewer>
             </Border>
         </Grid>

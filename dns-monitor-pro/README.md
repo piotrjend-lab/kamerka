@@ -10,6 +10,11 @@ Linuksa, maszyn wirtualnych, Dockera, Grafany i bez bazy danych na kontrolerze d
 | **Odbiornik** (usługa Windows) | komputer administratora | odbiera dane także przy zamkniętej aplikacji, zapisuje do SQLite, identyfikuje komputery, wykrywa anomalie, pilnuje retencji i kopii |
 | **DNS Monitor Pro** (WPF, .NET 10) | komputer administratora | Dashboard, DNS Live, Historia, Statystyki, Bezpieczeństwo, Komputery, Ustawienia; motyw ciemny i jasny |
 
+![Dashboard — motyw ciemny](docs/img/dashboard-ciemny.jpg)
+
+Zrzuty z automatycznego testu na Windows (okno w minimalnej szerokości): [historia](docs/img/historia-ciemny.jpg),
+[ustawienia](docs/img/ustawienia-ciemny.jpg), [motyw jasny](docs/img/dashboard-jasny.jpg).
+
 ## Dokumentacja
 
 * [docs/ARCHITEKTURA.md](docs/ARCHITEKTURA.md) — architektura, mechanizm ETW i jego ograniczenia, model danych, bezpieczeństwo, decyzje projektowe
