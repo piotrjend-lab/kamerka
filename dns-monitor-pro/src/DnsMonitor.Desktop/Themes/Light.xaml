@@ -1,0 +1,18 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <SolidColorBrush x:Key="AppBackgroundBrush" Color="#F3F5F8"/>
+    <SolidColorBrush x:Key="SidebarBrush" Color="#E7EBF1"/>
+    <SolidColorBrush x:Key="CardBrush" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="CardBorderBrush" Color="#D5DBE5"/>
+    <SolidColorBrush x:Key="TextBrush" Color="#18202B"/>
+    <SolidColorBrush x:Key="MutedTextBrush" Color="#5B6778"/>
+    <SolidColorBrush x:Key="AccentBrush" Color="#0B6BD8"/>
+    <SolidColorBrush x:Key="OkBrush" Color="#16794C"/>
+    <SolidColorBrush x:Key="WarnBrush" Color="#9A6700"/>
+    <SolidColorBrush x:Key="ErrorBrush" Color="#C4322B"/>
+    <SolidColorBrush x:Key="BannerBrush" Color="#FFF1CC"/>
+    <Color x:Key="ChartTextColor">#2B3442</Color>
+    <Color x:Key="ChartGridColor">#DDE2EA</Color>
+    <Color x:Key="ChartSeriesColor">#0B6BD8</Color>
+    <Color x:Key="ChartSeries2Color">#C4322B</Color>
+</ResourceDictionary>

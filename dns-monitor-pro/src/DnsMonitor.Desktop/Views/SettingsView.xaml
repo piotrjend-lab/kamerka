@@ -1,0 +1,177 @@
+<UserControl x:Class="DnsMonitor.Desktop.Views.SettingsView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:oxy="http://oxyplot.org/wpf" xmlns:v="clr-namespace:DnsMonitor.Desktop.Views">
+    <DockPanel>
+        <TextBlock DockPanel.Dock="Top" Text="Ustawienia" Style="{StaticResource PageTitle}"/>
+        <v:PageFooter DockPanel.Dock="Bottom"/>
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <Border Style="{StaticResource Card}" Background="{DynamicResource BannerBrush}" Visibility="{Binding NotAdmin, Converter={StaticResource BoolToVis}}">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="Uruchom jako administrator" Command="{Binding ElevateCommand}" VerticalAlignment="Center"/>
+                        <TextBlock TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{DynamicResource TextBrush}" Margin="0,0,16,0"
+                                   Text="Zmiana ustawień, parowanie kolektorów, kopie zapasowe i retencja wymagają uprawnień administratora tego komputera. Bez nich ustawienia są dostępne tylko do odczytu."/>
+                    </DockPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="STAN SYSTEMU" Style="{StaticResource CardTitle}"/>
+                        <TextBlock Text="{Binding SystemInfo}" TextWrapping="Wrap" Foreground="{DynamicResource TextBrush}" LineHeight="22"/>
+                        <WrapPanel Margin="0,10,0,0">
+                            <Button Content="Odśwież" Command="{Binding LoadCommand}" Margin="0,0,8,0"/>
+                            <Button Content="Wykonaj kopię zapasową teraz" Command="{Binding BackupCommand}" IsEnabled="{Binding IsAdmin}" Margin="0,0,8,0"/>
+                            <Button Content="Uruchom retencję teraz" Command="{Binding RetentionCommand}" IsEnabled="{Binding IsAdmin}" Margin="0,0,24,0"/>
+                            <CheckBox Content="Motyw ciemny" IsChecked="{Binding DarkTheme}" VerticalAlignment="Center"/>
+                        </WrapPanel>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="KOLEKTORY (SERWERY DNS)" Style="{StaticResource CardTitle}"/>
+                        <DataGrid ItemsSource="{Binding Collectors}" SelectedItem="{Binding SelectedCollector}" Style="{StaticResource Grid}" MaxHeight="220" SelectionMode="Single">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Nazwa" Binding="{Binding Name, Mode=OneWay}" Width="*"/>
+                                <DataGridTextColumn Header="Host" Binding="{Binding Host, Mode=OneWay}" Width="*"/>
+                                <DataGridTextColumn Header="Adres IP" Binding="{Binding RemoteIp, Mode=OneWay}" Width="130"/>
+                                <DataGridTextColumn Header="Stan" Binding="{Binding State, Mode=OneWay}" Width="130"/>
+                                <DataGridTextColumn Header="Ostatni kontakt" Binding="{Binding LastSeen, Mode=OneWay}" Width="165"/>
+                                <DataGridTextColumn Header="Bufor na serwerze" Binding="{Binding Buffer, Mode=OneWay}" Width="190"/>
+                                <DataGridTextColumn Header="Zgubione (ETW)" Binding="{Binding EtwLost, Mode=OneWay}" Width="120"/>
+                                <DataGridTextColumn Header="Wersja" Binding="{Binding Version, Mode=OneWay}" Width="90"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                        <WrapPanel Margin="0,12,0,0" IsEnabled="{Binding IsAdmin}">
+                            <StackPanel Style="{StaticResource Field}">
+                                <TextBlock Text="Nazwa nowego kolektora" Style="{StaticResource FieldLabel}"/>
+                                <TextBox Text="{Binding PairName, UpdateSourceTrigger=PropertyChanged}" Width="180"/>
+                            </StackPanel>
+                            <StackPanel Style="{StaticResource Field}">
+                                <TextBlock Text="Adres tego komputera widziany z serwera DNS (nazwa lub IP)" Style="{StaticResource FieldLabel}"/>
+                                <TextBox Text="{Binding PairHost, UpdateSourceTrigger=PropertyChanged}" Width="300"/>
+                            </StackPanel>
+                            <Button Content="Sparuj nowy kolektor…" Command="{Binding PairCommand}" VerticalAlignment="Bottom" Margin="0,0,8,10"/>
+                            <Button Content="Odwołaj zaznaczony" Command="{Binding RevokeCommand}" VerticalAlignment="Bottom" Margin="0,0,8,10"/>
+                        </WrapPanel>
+                        <TextBox Text="{Binding PairResult, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" BorderThickness="0" Background="Transparent"
+                                 Foreground="{DynamicResource TextBrush}" FontFamily="Consolas"/>
+                    </StackPanel>
+                </Border>
+
+                <StackPanel IsEnabled="{Binding IsAdmin}" Visibility="{Binding Loaded, Converter={StaticResource BoolToVis}}">
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="BAZA DANYCH, RETENCJA I KOPIE ZAPASOWE" Style="{StaticResource CardTitle}"/>
+                            <WrapPanel>
+                                <StackPanel Style="{StaticResource Field}"><TextBlock Text="Retencja (dni, wg czasu zdarzenia)" Style="{StaticResource FieldLabel}"/><TextBox Text="{Binding Settings.RetentionDays, UpdateSourceTrigger=LostFocus}" Width="200" ToolTip="Retencja (dni, wg czasu zdarzenia)"/></StackPanel>
+                                <StackPanel Style="{StaticResource Field}"><TextBlock Text="Katalog bazy danych (puste = domyślny)" Style="{StaticResource FieldLabel}"/><TextBox Text="{Binding Settings.DataDirectory, UpdateSourceTrigger=LostFocus}" Width="340" ToolTip="Zmiana wymaga ponownego uruchomienia usługi; istniejącą bazę należy przenieść ręcznie."/></StackPanel>
+                                <StackPanel Style="{StaticResource Field}"><TextBlock Text="Katalog kopii zapasowych (puste = domyślny)" Style="{StaticResource FieldLabel}"/><TextBox Text="{Binding Settings.BackupDirectory, UpdateSourceTrigger=LostFocus}" Width="340" ToolTip="Katalog kopii zapasowych (puste = domyślny)"/></StackPanel>
+                                <StackPanel Style="{StaticResource Field}"><TextBlock Text="Kopia co (godz.)" Style="{StaticResource FieldLabel}"/><TextBox Text="{Binding Settings.BackupIntervalHours, UpdateSourceTrigger=LostFocus}" Width="110" ToolTip="Kopia co (godz.)"/></StackPanel>
+                                <StackPanel Style="{StaticResource Field}"><TextBlock Text="Liczba przechowywanych kopii" Style="{StaticResource FieldLabel}"/><TextBox Text="{Binding Settings.BackupKeepCount, UpdateSourceTrigger=LostFocus}" Width="170" ToolTip="Liczba przechowywanych kopii"/></StackPanel>
+                                <StackPanel Style="{StaticResource Field}"><TextBlock Text="Ostrzeżenie o rozmiarze bazy (GB)" Style="{StaticResource FieldLabel}"/><TextBox Text="{Binding Settings.DatabaseWarnSizeGb, UpdateSourceTrigger=LostFocus}" Width="200" ToolTip="Ostrzeżenie o rozmiarze bazy (GB)"/></StackPanel>
+                                <StackPanel Style="{StaticResource Field}"><TextBlock Text="Maksymalny rozmiar bazy (GB)" Style="{StaticResource FieldLabel}"/><TextBox Text="{Binding Settings.DatabaseMaxSizeGb, UpdateSourceTrigger=LostFocus}" Width="180" ToolTip="Po przekroczeniu najstarsze dane są usuwane wcześniej niż wynika to z retencji; zdarzenie jest raportowane."/></StackPanel>
+                                <StackPanel Style="{StaticResource Field}"><TextBlock Text="Minimalne wolne miejsce (MB)" Style="{StaticResource FieldLabel}"/><TextBox Text="{Binding Settings.MinFreeDiskMb, UpdateSourceTrigger=LostFocus}" Width="180" ToolTip="Poniżej tej wartości odbiornik wstrzymuje zapis, a kolektor buforuje dane na serwerze DNS."/></StackPanel>
+                                <CheckBox Content="Automatyczne kopie zapasowe" IsChecked="{Binding Settings.BackupEnabled}" VerticalAlignment="Bottom" Margin="0,0,18,14"/>
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="KOMUNIKACJA Z KOLEKTOREM" Style="{StaticResource CardTitle}"/>
+                            <WrapPanel>
+                                <StackPanel Style="{StaticResource Field}"><TextBlock Text="Port nasłuchu (TCP, TLS)" Style="{StaticResource FieldLabel}"/><TextBox Text="{Binding Settings.ListenPort, UpdateSourceTrigger=LostFocus}" Width="170" ToolTip="Zmiana wymaga ponownego uruchomienia usługi oraz aktualizacji reguły zapory i ustawień kolektora."/></StackPanel>
+                            </WrapPanel>
+                            <TextBlock Style="{StaticResource Muted}" FontSize="12" Text="Port przyjmuje wyłącznie połączenia TLS 1.2+ z certyfikatem klienta wystawionym podczas parowania. Nie należy go udostępniać poza sieć lokalną."/>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="IDENTYFIKACJA KOMPUTERÓW" Style="{StaticResource CardTitle}"/>
+                            <WrapPanel>
+                                <CheckBox Content="Identyfikacja włączona" IsChecked="{Binding Settings.Identification.Enabled}" VerticalAlignment="Bottom" Margin="0,0,18,14"/>
+                                <CheckBox Content="Active Directory (LDAP)" IsChecked="{Binding Settings.Identification.UseActiveDirectory}" VerticalAlignment="Bottom" Margin="0,0,18,14"/>
+                                <CheckBox Content="Odwrotny DNS (PTR) z weryfikacją A" IsChecked="{Binding Settings.Identification.UseReverseDns}" VerticalAlignment="Bottom" Margin="0,0,18,14"/>
+                            </WrapPanel>
+                            <WrapPanel>
+                                <StackPanel Style="{StaticResource Field}"><TextBlock Text="Serwer LDAP (puste = wykryj z domeny)" Style="{StaticResource FieldLabel}"/><TextBox Text="{Binding Settings.Identification.LdapServer, UpdateSourceTrigger=LostFocus}" Width="260" ToolTip="Serwer LDAP (puste = wykryj z domeny)"/></StackPanel>
+                                <StackPanel Style="{StaticResource Field}"><TextBlock Text="Plik CSV z dzierżawami DHCP (opcjonalnie)" Style="{StaticResource FieldLabel}"/><TextBox Text="{Binding Settings.Identification.DhcpLeaseFile, UpdateSourceTrigger=LostFocus}" Width="380" ToolTip="Kolumny: ip,hostname,mac,lease_start,lease_end — eksport z kontrolera Omada lub Windows DHCP."/></StackPanel>
+                                <StackPanel Style="{StaticResource Field}"><TextBlock Text="Weryfikacja co (min)" Style="{StaticResource FieldLabel}"/><TextBox Text="{Binding Settings.Identification.VerifyIntervalMinutes, UpdateSourceTrigger=LostFocus}" Width="140" ToolTip="Weryfikacja co (min)"/></StackPanel>
+                                <StackPanel Style="{StaticResource Field}"><TextBlock Text="Odświeżanie katalogu AD (min)" Style="{StaticResource FieldLabel}"/><TextBox Text="{Binding Settings.Identification.DirectoryRefreshMinutes, UpdateSourceTrigger=LostFocus}" Width="190" ToolTip="Odświeżanie katalogu AD (min)"/></StackPanel>
+                                <StackPanel Style="{StaticResource Field}"><TextBlock Text="Przypisanie wstecz (s)" Style="{StaticResource FieldLabel}"/><TextBox Text="{Binding Settings.Identification.BackfillSeconds, UpdateSourceTrigger=LostFocus}" Width="150" ToolTip="O ile sekund wstecz od potwierdzenia tożsamości wolno przypisać zapytania. 0 = wyłączone."/></StackPanel>
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="ANALIZA BEZPIECZEŃSTWA — REGUŁY I PROGI" Style="{StaticResource CardTitle}"/>
+                            <WrapPanel>
+                                <CheckBox Content="Analiza włączona" IsChecked="{Binding Settings.Alerts.Enabled}" VerticalAlignment="Bottom" Margin="0,0,18,14"/>
+                                <StackPanel Style="{StaticResource Field}"><TextBlock Text="Okno analizy (min)" Style="{StaticResource FieldLabel}"/><TextBox Text="{Binding Settings.Alerts.WindowMinutes, UpdateSourceTrigger=LostFocus}" Width="140" ToolTip="Okno analizy (min)"/></StackPanel>
+                                <StackPanel Style="{StaticResource Field}"><TextBlock Text="Scalanie alertów (min)" Style="{StaticResource FieldLabel}"/><TextBox Text="{Binding Settings.Alerts.CooldownMinutes, UpdateSourceTrigger=LostFocus}" Width="150" ToolTip="Scalanie alertów (min)"/></StackPanel>
+                                <StackPanel Style="{StaticResource Field}"><TextBlock Text="Przesłanek dla „Podejrzane”" Style="{StaticResource FieldLabel}"/><TextBox Text="{Binding Settings.Alerts.IndicatorsForSuspicious, UpdateSourceTrigger=LostFocus}" Width="190" ToolTip="Przesłanek dla „Podejrzane”"/></StackPanel>
+                                <StackPanel Style="{StaticResource Field}"><TextBlock Text="Przesłanek dla „Wysokie”" Style="{StaticResource FieldLabel}"/><TextBox Text="{Binding Settings.Alerts.IndicatorsForHigh, UpdateSourceTrigger=LostFocus}" Width="170" ToolTip="Przesłanek dla „Wysokie”"/></StackPanel>
+                            </WrapPanel>
+                            <WrapPanel>
+                                <StackPanel Style="{StaticResource Field}"><TextBlock Text="Duża liczba zapytań (w oknie)" Style="{StaticResource FieldLabel}"/><TextBox Text="{Binding Settings.Alerts.HighVolumeQueries, UpdateSourceTrigger=LostFocus}" Width="200" ToolTip="Duża liczba zapytań (w oknie)"/></StackPanel>
+                                <StackPanel Style="{StaticResource Field}"><TextBlock Text="Długa nazwa (znaków)" Style="{StaticResource FieldLabel}"/><TextBox Text="{Binding Settings.Alerts.LongNameLength, UpdateSourceTrigger=LostFocus}" Width="150" ToolTip="Długa nazwa (znaków)"/></StackPanel>
+                                <StackPanel Style="{StaticResource Field}"><TextBlock Text="Długich nazw (w oknie)" Style="{StaticResource FieldLabel}"/><TextBox Text="{Binding Settings.Alerts.LongNameCount, UpdateSourceTrigger=LostFocus}" Width="150" ToolTip="Długich nazw (w oknie)"/></StackPanel>
+                                <StackPanel Style="{StaticResource Field}"><TextBlock Text="Błędnych odpowiedzi (w oknie)" Style="{StaticResource FieldLabel}"/><TextBox Text="{Binding Settings.Alerts.FailureCount, UpdateSourceTrigger=LostFocus}" Width="200" ToolTip="Błędnych odpowiedzi (w oknie)"/></StackPanel>
+                                <StackPanel Style="{StaticResource Field}"><TextBlock Text="Udział błędów (0–1)" Style="{StaticResource FieldLabel}"/><TextBox Text="{Binding Settings.Alerts.FailureRatio, UpdateSourceTrigger=LostFocus}" Width="140" ToolTip="Udział błędów (0–1)"/></StackPanel>
+                                <StackPanel Style="{StaticResource Field}"><TextBlock Text="Wzrost: krotność średniej" Style="{StaticResource FieldLabel}"/><TextBox Text="{Binding Settings.Alerts.SpikeFactor, UpdateSourceTrigger=LostFocus}" Width="170" ToolTip="Wzrost: krotność średniej"/></StackPanel>
+                                <StackPanel Style="{StaticResource Field}"><TextBlock Text="Wzrost: min. zapytań" Style="{StaticResource FieldLabel}"/><TextBox Text="{Binding Settings.Alerts.SpikeMinQueries, UpdateSourceTrigger=LostFocus}" Width="150" ToolTip="Wzrost: min. zapytań"/></StackPanel>
+                                <StackPanel Style="{StaticResource Field}"><TextBlock Text="Nowych domen (w oknie)" Style="{StaticResource FieldLabel}"/><TextBox Text="{Binding Settings.Alerts.NewDomainCount, UpdateSourceTrigger=LostFocus}" Width="160" ToolTip="Nowych domen (w oknie)"/></StackPanel>
+                            </WrapPanel>
+                            <WrapPanel>
+                                <StackPanel Style="{StaticResource Field}"><TextBlock Text="Tunelowanie: unikalnych subdomen" Style="{StaticResource FieldLabel}"/><TextBox Text="{Binding Settings.Alerts.TunnelUniqueSubdomains, UpdateSourceTrigger=LostFocus}" Width="220" ToolTip="Tunelowanie: unikalnych subdomen"/></StackPanel>
+                                <StackPanel Style="{StaticResource Field}"><TextBlock Text="Tunelowanie: śr. długość etykiety" Style="{StaticResource FieldLabel}"/><TextBox Text="{Binding Settings.Alerts.TunnelAvgLabelLength, UpdateSourceTrigger=LostFocus}" Width="220" ToolTip="Tunelowanie: śr. długość etykiety"/></StackPanel>
+                                <StackPanel Style="{StaticResource Field}"><TextBlock Text="Tunelowanie: entropia (bity/znak)" Style="{StaticResource FieldLabel}"/><TextBox Text="{Binding Settings.Alerts.TunnelEntropy, UpdateSourceTrigger=LostFocus}" Width="220" ToolTip="Tunelowanie: entropia (bity/znak)"/></StackPanel>
+                                <StackPanel Style="{StaticResource Field}"><TextBlock Text="Tunelowanie: zapytań TXT/NULL" Style="{StaticResource FieldLabel}"/><TextBox Text="{Binding Settings.Alerts.TunnelTxtQueries, UpdateSourceTrigger=LostFocus}" Width="210" ToolTip="Tunelowanie: zapytań TXT/NULL"/></StackPanel>
+                            </WrapPanel>
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <StackPanel Margin="0,0,12,0">
+                                    <TextBlock Text="Adresy IP wyłączone z analizy (po jednym w wierszu)" Style="{StaticResource FieldLabel}"/>
+                                    <TextBox Text="{Binding ExcludedClients, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" Height="90" VerticalScrollBarVisibility="Auto"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Text="Zaufane sufiksy domen (po jednym w wierszu)" Style="{StaticResource FieldLabel}"/>
+                                    <TextBox Text="{Binding TrustedSuffixes, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" Height="90" VerticalScrollBarVisibility="Auto"/>
+                                </StackPanel>
+                            </Grid>
+                            <TextBlock Style="{StaticResource Muted}" FontSize="12" Margin="0,8,0,0" TextWrapping="Wrap"
+                                       Text="Pojedyncza przesłanka tworzy wyłącznie wpis „Obserwacja”. Alert „Podejrzane” lub „Wysokie” wymaga jednoczesnego wystąpienia kilku niezależnych przesłanek."/>
+                        </StackPanel>
+                    </Border>
+                    <Button Content="Zapisz ustawienia" Command="{Binding SaveCommand}" HorizontalAlignment="Left" MinWidth="180" Margin="0,0,0,14"/>
+                </StackPanel>
+
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="ZGŁOSZONE UTRATY DANYCH" Style="{StaticResource CardTitle}"/>
+                        <DataGrid ItemsSource="{Binding Losses}" Style="{StaticResource Grid}" MaxHeight="220">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Kolektor" Binding="{Binding Collector, Mode=OneWay}" Width="160"/>
+                                <DataGridTextColumn Header="Utracono zdarzeń" Binding="{Binding Count, Mode=OneWay}" Width="140"/>
+                                <DataGridTextColumn Header="Okres" Binding="{Binding Period, Mode=OneWay}" Width="330"/>
+                                <DataGridTextColumn Header="Przyczyna" Binding="{Binding Reason, Mode=OneWay}" Width="*"/>
+                                <DataGridTextColumn Header="Zgłoszono" Binding="{Binding Reported, Mode=OneWay}" Width="165"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="DZIENNIK ZMIAN KONFIGURACJI" Style="{StaticResource CardTitle}"/>
+                        <DataGrid ItemsSource="{Binding Audit}" Style="{StaticResource Grid}" MaxHeight="300">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Data i godzina" Binding="{Binding Time, Mode=OneWay}" Width="165"/>
+                                <DataGridTextColumn Header="Użytkownik" Binding="{Binding User, Mode=OneWay}" Width="200"/>
+                                <DataGridTextColumn Header="Operacja" Binding="{Binding Action, Mode=OneWay}" Width="230"/>
+                                <DataGridTextColumn Header="Szczegóły" Binding="{Binding Details, Mode=OneWay}" Width="*"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

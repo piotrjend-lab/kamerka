@@ -1,0 +1,42 @@
+<UserControl x:Class="DnsMonitor.Desktop.Views.ComputersView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:oxy="http://oxyplot.org/wpf" xmlns:v="clr-namespace:DnsMonitor.Desktop.Views">
+    <DockPanel>
+        <TextBlock DockPanel.Dock="Top" Text="Komputery i historia adresów IP" Style="{StaticResource PageTitle}"/>
+        <WrapPanel DockPanel.Dock="Top">
+            <StackPanel Style="{StaticResource Field}">
+                <TextBlock Text="Szukaj (nazwa komputera lub adres IP)" Style="{StaticResource FieldLabel}"/>
+                <TextBox Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" Width="280"/>
+            </StackPanel>
+            <Button Content="Szukaj / odśwież" Command="{Binding RefreshCommand}" IsDefault="True" VerticalAlignment="Bottom" Margin="0,0,14,10"/>
+            <TextBlock Text="{Binding Summary}" Style="{StaticResource Muted}" VerticalAlignment="Bottom" Margin="0,0,0,16"/>
+        </WrapPanel>
+        <v:PageFooter DockPanel.Dock="Bottom"/>
+        <Grid>
+            <Grid.RowDefinitions><RowDefinition Height="2*"/><RowDefinition Height="Auto"/><RowDefinition Height="3*"/></Grid.RowDefinitions>
+            <DataGrid ItemsSource="{Binding Computers}" Style="{StaticResource Grid}" Margin="0,0,12,0">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Komputer" Binding="{Binding Name, Mode=OneWay}" Width="2*"/>
+                    <DataGridTextColumn Header="Nazwa DNS" Binding="{Binding Fqdn, Mode=OneWay}" Width="3*"/>
+                    <DataGridTextColumn Header="Aktualne adresy IP" Binding="{Binding CurrentIps, Mode=OneWay}" Width="2*"/>
+                    <DataGridTextColumn Header="System" Binding="{Binding Os, Mode=OneWay}" Width="2*"/>
+                    <DataGridTextColumn Header="Źródło" Binding="{Binding Source, Mode=OneWay}" Width="130"/>
+                    <DataGridTextColumn Header="Ostatnio potwierdzony" Binding="{Binding LastSeen, Mode=OneWay}" Width="165"/>
+                </DataGrid.Columns>
+            </DataGrid>
+            <TextBlock Grid.Row="1" Margin="0,12,12,6" Style="{StaticResource Muted}"
+                       Text="Historia przypisań adresów IP. Zapytania są przypisywane komputerowi wyłącznie w okresie potwierdzonego przypisania; poza nim widnieją jako „Nieznany komputer / identyfikacja niepotwierdzona”."/>
+            <DataGrid Grid.Row="2" ItemsSource="{Binding Assignments}" Style="{StaticResource Grid}" Margin="0,0,12,0">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Adres IP" Binding="{Binding Ip, Mode=OneWay}" Width="130"/>
+                    <DataGridTextColumn Header="Komputer" Binding="{Binding Computer, Mode=OneWay}" Width="3*"/>
+                    <DataGridTextColumn Header="Kandydat (niepotwierdzony)" Binding="{Binding Candidate, Mode=OneWay}" Width="2*"/>
+                    <DataGridTextColumn Header="Identyfikacja" Binding="{Binding Status, Mode=OneWay}" Width="130"/>
+                    <DataGridTextColumn Header="Źródło" Binding="{Binding Source, Mode=OneWay}" Width="2*"/>
+                    <DataGridTextColumn Header="MAC" Binding="{Binding Mac, Mode=OneWay}" Width="140"/>
+                    <DataGridTextColumn Header="Od" Binding="{Binding ValidFrom, Mode=OneWay}" Width="160"/>
+                    <DataGridTextColumn Header="Ostatnia weryfikacja" Binding="{Binding LastVerified, Mode=OneWay}" Width="160"/>
+                    <DataGridTextColumn Header="Do" Binding="{Binding ValidTo, Mode=OneWay}" Width="160"/>
+                </DataGrid.Columns>
+            </DataGrid>
+        </Grid>
+    </DockPanel>
+</UserControl>

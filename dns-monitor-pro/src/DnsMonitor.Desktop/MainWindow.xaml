@@ -1,0 +1,108 @@
+<Window x:Class="DnsMonitor.Desktop.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:DnsMonitor.Desktop.ViewModels"
+        xmlns:v="clr-namespace:DnsMonitor.Desktop.Views"
+        Title="DNS Monitor Pro" Width="1480" Height="920" MinWidth="1080" MinHeight="680"
+        WindowStartupLocation="CenterScreen" UseLayoutRounding="True"
+        Background="{DynamicResource AppBackgroundBrush}" Foreground="{DynamicResource TextBrush}">
+    <Window.Resources>
+        <DataTemplate DataType="{x:Type vm:DashboardViewModel}"><v:DashboardView/></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:LiveViewModel}"><v:LiveView/></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:HistoryViewModel}"><v:HistoryView/></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:StatisticsViewModel}"><v:StatisticsView/></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:AlertsViewModel}"><v:AlertsView/></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:ComputersViewModel}"><v:ComputersView/></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:SettingsViewModel}"><v:SettingsView/></DataTemplate>
+    </Window.Resources>
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="230"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- Menu boczne -->
+        <Border Grid.Column="0" Background="{DynamicResource SidebarBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,0,1,0">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Top" Margin="18,20,18,18">
+                    <TextBlock Text="DNS Monitor Pro" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}"/>
+                    <TextBlock Text="Monitoring firmowego serwera DNS" Style="{StaticResource Muted}" FontSize="12"/>
+                </StackPanel>
+                <StackPanel DockPanel.Dock="Bottom" Margin="14,10,14,16">
+                    <StackPanel Orientation="Horizontal" Margin="4,0,0,6">
+                        <Ellipse Width="10" Height="10" VerticalAlignment="Center" Margin="0,0,8,0">
+                            <Ellipse.Style>
+                                <Style TargetType="Ellipse">
+                                    <Setter Property="Fill" Value="{DynamicResource ErrorBrush}"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding ServiceOk}" Value="True">
+                                            <Setter Property="Fill" Value="{DynamicResource OkBrush}"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Ellipse.Style>
+                        </Ellipse>
+                        <TextBlock Text="{Binding ServiceText}" Style="{StaticResource Muted}" FontSize="12" MaxWidth="180"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="4,0,0,10">
+                        <Ellipse Width="10" Height="10" VerticalAlignment="Center" Margin="0,0,8,0">
+                            <Ellipse.Style>
+                                <Style TargetType="Ellipse">
+                                    <Setter Property="Fill" Value="{DynamicResource WarnBrush}"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding CollectorOk}" Value="True">
+                                            <Setter Property="Fill" Value="{DynamicResource OkBrush}"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Ellipse.Style>
+                        </Ellipse>
+                        <TextBlock Style="{StaticResource Muted}" FontSize="12">
+                            <Run Text="{Binding CollectorText, Mode=OneWay}"/><LineBreak/><Run Text="{Binding RateText, Mode=OneWay}"/>
+                        </TextBlock>
+                    </StackPanel>
+                    <Button Command="{Binding ToggleThemeCommand}" HorizontalAlignment="Stretch">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                <Setter Property="Content" Value="Motyw jasny"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsDark}" Value="False">
+                                        <Setter Property="Content" Value="Motyw ciemny"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                </StackPanel>
+                <ListBox ItemsSource="{Binding Pages}" SelectedItem="{Binding CurrentPage}" Background="Transparent" BorderThickness="0"
+                         Margin="8,0" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal" Margin="4,7">
+                                <TextBlock Text="{Binding Glyph}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="17" Width="30" VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding Title}" FontSize="14" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+        </Border>
+
+        <!-- Treść -->
+        <DockPanel Grid.Column="1">
+            <Border DockPanel.Dock="Top" Background="{DynamicResource BannerBrush}" Padding="20,8"
+                    Visibility="{Binding HasWarnings, Converter={StaticResource BoolToVis}}">
+                <ItemsControl ItemsSource="{Binding Warnings}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextBrush}" Margin="0,2">
+                                <Run Text="⚠ " Foreground="{DynamicResource WarnBrush}"/><Run Text="{Binding Mode=OneWay}"/>
+                            </TextBlock>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </Border>
+            <ContentControl Content="{Binding CurrentPage}" Margin="22,18,10,10"/>
+        </DockPanel>
+    </Grid>
+</Window>

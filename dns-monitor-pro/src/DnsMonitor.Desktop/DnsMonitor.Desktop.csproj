@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>DnsMonitorPro</AssemblyName>
+    <RootNamespace>DnsMonitor.Desktop</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <NoWarn>$(NoWarn);WPF0001;MVVMTK0045</NoWarn>
+    <AssemblyTitle>DNS Monitor Pro</AssemblyTitle>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <PackageReference Include="OxyPlot.Wpf" />
+    <PackageReference Include="Serilog" />
+    <PackageReference Include="Serilog.Sinks.File" />
+    <ProjectReference Include="..\DnsMonitor.Shared\DnsMonitor.Shared.csproj" />
+    <ProjectReference Include="..\DnsMonitor.Data\DnsMonitor.Data.csproj" />
+  </ItemGroup>
+</Project>
