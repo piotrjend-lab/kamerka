@@ -11,6 +11,7 @@ using Serilog;
 //   pair <nazwa> <host-odbiornika> <plik-wyjściowy>   parowanie kolektora (plik + hasło jednorazowe)
 //   list-collectors                      lista sparowanych kolektorów
 //   export-config <plik.zip>             kopia konfiguracji (ustawienia + lista kolektorów + certyfikat CA)
+//   db-info [n]                          liczba zapisanych zapytań i n ostatnich rekordów (diagnostyka; kod 3, gdy baza jest pusta)
 
 string root = AppPaths.ReceiverRoot;
 string command = args.Length > 0 && !args[0].StartsWith('-') ? args[0].ToLowerInvariant() : "run";
@@ -76,6 +77,22 @@ try
             foreach (var c in new AdminQuery(settings.DatabasePath).Collectors())
                 Console.WriteLine($"{c.Id}\t{c.Name}\t{c.Guid}\t{(c.Revoked ? "odwołany" : "aktywny")}\tostatnio: {(c.LastSeen == null ? "nigdy" : DateTimeOffset.FromUnixTimeMilliseconds(c.LastSeen.Value).LocalDateTime.ToString("yyyy-MM-dd HH:mm:ss"))}");
             return 0;
+        }
+        case "db-info":
+        {
+            var settings = JsonFile.Load<ReceiverSettings>(Path.Combine(root, "receiver.json"));
+            if (!File.Exists(settings.DatabasePath))
+            {
+                Console.Error.WriteLine($"Brak pliku bazy: {settings.DatabasePath}");
+                return 3;
+            }
+            int n = args.Length > 1 && int.TryParse(args[1], out int parsed) ? Math.Clamp(parsed, 1, 1000) : 10;
+            var query = new EventQuery(settings.DatabasePath);
+            long count = query.Count(new EventFilter());
+            Console.WriteLine($"Baza: {settings.DatabasePath} ({Database.FileSizeBytes(settings.DatabasePath) / 1048576.0:F1} MB), zapisanych zapytań: {count}");
+            foreach (var e in query.Search(new EventFilter(), n).Rows)
+                Console.WriteLine($"{e.TimeText}\t{e.ClientIp}\t{e.ComputerText}\t{e.Domain}\t{e.TypeText}\t{e.StatusText}\t{e.ServerIp}");
+            return count > 0 ? 0 : 3;
         }
         case "export-config":
         {

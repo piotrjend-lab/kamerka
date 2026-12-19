@@ -1,0 +1,173 @@
+name: DNS Monitor Pro
+
+on:
+  push:
+    paths:
+      - "dns-monitor-pro/**"
+      - ".github/workflows/dns-monitor-pro.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: dns-monitor-pro
+
+jobs:
+  test-linux:
+    name: Testy (Linux)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet test tests/DnsMonitor.Tests -c Release --logger "console;verbosity=minimal"
+
+  windows:
+    name: Kompilacja, testy, instalatory i test na prawdziwym serwerze DNS (Windows Server)
+    runs-on: windows-2022
+    env:
+      APP_VERSION: 1.0.${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Kompilacja całego rozwiązania
+        run: dotnet build DnsMonitorPro.slnx -c Release
+
+      - name: Testy jednostkowe i integracyjne (Windows)
+        run: dotnet test tests/DnsMonitor.Tests -c Release --no-build --logger "console;verbosity=minimal"
+
+      - name: Publikacja (samowystarczalne pliki win-x64)
+        shell: pwsh
+        run: |
+          dotnet publish src/DnsMonitor.Desktop   -c Release -r win-x64 --self-contained true -o publish/Desktop   -p:Version=$env:APP_VERSION
+          dotnet publish src/DnsMonitor.Receiver  -c Release -r win-x64 --self-contained true -o publish/Receiver  -p:Version=$env:APP_VERSION
+          dotnet publish src/DnsMonitor.Collector -c Release -r win-x64 --self-contained true -o publish/Collector -p:Version=$env:APP_VERSION
+
+      - name: Kompilacja instalatorów (Inno Setup)
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress; }
+          & $iscc "/DAppVersion=$env:APP_VERSION" "/DPublishDir=..\publish" installer\DnsMonitorPro.iss
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          & $iscc "/DAppVersion=$env:APP_VERSION" "/DPublishDir=..\publish" installer\DnsMonitorCollector.iss
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Get-ChildItem dist | Format-Table Name, Length
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DnsMonitorPro-instalatory
+          path: dns-monitor-pro/dist/*.exe
+          if-no-files-found: error
+
+      # ---- Test na prawdziwej roli Microsoft DNS Server ----
+      - name: Instalacja roli DNS Server i strefy testowej
+        shell: pwsh
+        run: |
+          Install-WindowsFeature DNS -IncludeManagementTools | Out-Null
+          Add-DnsServerPrimaryZone -Name "ci.test" -ZoneFile "ci.test.dns"
+          1..20 | ForEach-Object { Add-DnsServerResourceRecordA -ZoneName "ci.test" -Name "host$_" -IPv4Address "10.99.0.$_" }
+          Resolve-DnsName host1.ci.test -Server 127.0.0.1 -DnsOnly | Format-Table
+
+      - name: "ETW: odczyt surowych zdarzeń DNS (probe)"
+        shell: pwsh
+        run: |
+          $job = Start-Job { 1..40 | ForEach-Object { Start-Sleep -Milliseconds 400; Resolve-DnsName "host$(($_ % 20) + 1).ci.test" -Server 127.0.0.1 -DnsOnly -ErrorAction SilentlyContinue | Out-Null; Resolve-DnsName "brak$_.ci.test" -Server 127.0.0.1 -DnsOnly -ErrorAction SilentlyContinue | Out-Null } }
+          $out = & publish\Collector\DnsMonitor.Collector.exe probe 15
+          $code = $LASTEXITCODE
+          Stop-Job $job; Remove-Job $job
+          $out | Select-Object -First 12
+          $out | Select-Object -Last 1
+          $sample = ($out | Where-Object { $_ -match "ci\.test" } | Select-Object -First 4) -join " || "
+          Write-Output "::notice title=ETW probe::$(($out | Select-Object -Last 1)) || $sample"
+          if ($code -ne 0) { Write-Output "::error::Kolektor nie odebrał żadnego zdarzenia ETW serwera DNS"; exit 1 }
+
+      - name: Instalacja cicha aplikacji i usługi odbiornika
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem dist\DnsMonitorPro-Setup-*.exe | Select-Object -First 1
+          $p = Start-Process $setup.FullName -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/TASKS=""',"/LOG=$env:RUNNER_TEMP\setup-app.log" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { Get-Content "$env:RUNNER_TEMP\setup-app.log" -Tail 60; exit 1 }
+          Start-Sleep 5
+          $svc = Get-CimInstance Win32_Service -Filter "Name='DnsMonitorReceiver'"
+          Write-Output "::notice title=Usługa odbiornika::stan=$($svc.State) konto=$($svc.StartName)"
+          if ($svc.State -ne 'Running') { Get-ChildItem "$env:ProgramData\DnsMonitorPro\Receiver\logs" | ForEach-Object { Get-Content $_.FullName -Tail 40 }; exit 1 }
+          icacls "$env:ProgramData\DnsMonitorPro\Receiver\data"
+
+      - name: Parowanie i instalacja cicha kolektora (konto LocalService)
+        shell: pwsh
+        run: |
+          $recv = "$env:ProgramFiles\DNS Monitor Pro\Receiver\DnsMonitor.Receiver.exe"
+          $pair = "$env:RUNNER_TEMP\ci.dnsmpair"
+          $out = & $recv pair CI-DNS 127.0.0.1 $pair
+          if ($LASTEXITCODE -ne 0) { $out; exit 1 }
+          $pass = (($out | Where-Object { $_ -match 'parowania \(' }) -split ':\s*')[-1].Trim()
+          Set-Content -Path "$env:RUNNER_TEMP\pass.txt" -Value $pass -NoNewline -Encoding ascii
+          $setup = Get-ChildItem dist\DnsMonitorCollector-Setup-*.exe | Select-Object -First 1
+          # Bez /APPROVE=1 instalator cichy musi odmówić.
+          $p = Start-Process $setup.FullName -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru
+          if ($p.ExitCode -eq 0 -or (Get-Service DnsMonitorCollector -ErrorAction SilentlyContinue)) { Write-Output "::error::Instalator kolektora zainstalował się bez zatwierdzenia"; exit 1 }
+          $p = Start-Process $setup.FullName -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/APPROVE=1',"/PAIRING=$pair","/PASSFILE=$env:RUNNER_TEMP\pass.txt","/LOG=$env:RUNNER_TEMP\setup-col.log" -Wait -PassThru
+          Remove-Item "$env:RUNNER_TEMP\pass.txt"
+          if ($p.ExitCode -ne 0) { Get-Content "$env:RUNNER_TEMP\setup-col.log" -Tail 60; exit 1 }
+          Start-Sleep 8
+          $svc = Get-CimInstance Win32_Service -Filter "Name='DnsMonitorCollector'"
+          Write-Output "::notice title=Usługa kolektora::stan=$($svc.State) konto=$($svc.StartName)"
+          Get-ChildItem "$env:ProgramData\DnsMonitorPro\Collector\logs" | ForEach-Object { Get-Content $_.FullName -Tail 30 }
+          if ($svc.State -ne 'Running') { exit 1 }
+
+      - name: "Test end-to-end: prawdziwe zapytania DNS -> ETW -> TLS -> SQLite"
+        shell: pwsh
+        run: |
+          1..60 | ForEach-Object {
+            Resolve-DnsName "host$(($_ % 20) + 1).ci.test" -Server 127.0.0.1 -DnsOnly -ErrorAction SilentlyContinue | Out-Null
+            Resolve-DnsName "nie-ma-$_.ci.test" -Server 127.0.0.1 -DnsOnly -ErrorAction SilentlyContinue | Out-Null
+            Resolve-DnsName "host5.ci.test" -Type AAAA -Server 127.0.0.1 -DnsOnly -ErrorAction SilentlyContinue | Out-Null
+          }
+          Start-Sleep 12
+          $recv = "$env:ProgramFiles\DNS Monitor Pro\Receiver\DnsMonitor.Receiver.exe"
+          $out = & $recv db-info 400
+          $code = $LASTEXITCODE
+          $out | Select-Object -First 25
+          $ok = @($out | Where-Object { $_ -match "host\d+\.ci\.test" -and $_ -match "NOERROR|OK|Sukces" }).Count
+          $nx = @($out | Where-Object { $_ -match "nie-ma-\d+\.ci\.test" }).Count
+          $sample = ($out | Where-Object { $_ -match "ci\.test" } | Select-Object -First 3) -join " || "
+          Write-Output "::notice title=E2E::$($out[0]) || trafienia host*.ci.test=$ok, nie-ma-*.ci.test=$nx || $sample"
+          Get-ChildItem "$env:ProgramData\DnsMonitorPro\Collector\logs" | ForEach-Object { Get-Content $_.FullName -Tail 15 }
+          if ($code -ne 0 -or $nx -lt 50) { Write-Output "::error::Zapytania DNS nie dotarły do bazy"; exit 1 }
+
+      - name: Restart usług i ciągłość danych
+        shell: pwsh
+        run: |
+          $recv = "$env:ProgramFiles\DNS Monitor Pro\Receiver\DnsMonitor.Receiver.exe"
+          Stop-Service DnsMonitorReceiver
+          1..30 | ForEach-Object { Resolve-DnsName "offline-$_.ci.test" -Server 127.0.0.1 -DnsOnly -ErrorAction SilentlyContinue | Out-Null }
+          Start-Sleep 6
+          Restart-Service DNS
+          Start-Sleep 5
+          1..30 | ForEach-Object { Resolve-DnsName "po-restarcie-$_.ci.test" -Server 127.0.0.1 -DnsOnly -ErrorAction SilentlyContinue | Out-Null }
+          Start-Service DnsMonitorReceiver
+          Start-Sleep 45
+          $out = & $recv db-info 1000
+          $off = @($out | Where-Object { $_ -match "offline-\d+\.ci\.test" } | ForEach-Object { ($_ -split "`t")[3] } | Sort-Object -Unique).Count
+          $post = @($out | Where-Object { $_ -match "po-restarcie-\d+\.ci\.test" } | ForEach-Object { ($_ -split "`t")[3] } | Sort-Object -Unique).Count
+          Write-Output "::notice title=Restart::zbuforowane przy wyłączonym odbiorniku=$off/30, po restarcie usługi DNS=$post/30"
+          Get-ChildItem "$env:ProgramData\DnsMonitorPro\Collector\logs" | ForEach-Object { Get-Content $_.FullName -Tail 20 }
+          if ($off -lt 30 -or $post -lt 30) { exit 1 }
+
+      - name: Odinstalowanie zachowuje dane
+        shell: pwsh
+        run: |
+          Start-Process "$env:ProgramFiles\DNS Monitor Pro Collector\unins000.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait
+          Start-Process "$env:ProgramFiles\DNS Monitor Pro\unins000.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait
+          Start-Sleep 3
+          if (Get-Service DnsMonitorCollector, DnsMonitorReceiver -ErrorAction SilentlyContinue) { Write-Output "::error::Usługi nie zostały usunięte"; exit 1 }
+          if (-not (Test-Path "$env:ProgramData\DnsMonitorPro\Receiver\data\dnsmonitor.db")) { Write-Output "::error::Baza danych została usunięta przy odinstalowaniu"; exit 1 }
+          if (Test-Path "$env:ProgramData\DnsMonitorPro\Collector") { Write-Output "::error::Katalog kolektora nie został usunięty"; exit 1 }
+          Write-Output "::notice title=Odinstalowanie::usługi usunięte, baza danych zachowana"
