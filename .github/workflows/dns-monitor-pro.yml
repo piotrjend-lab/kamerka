@@ -180,7 +180,7 @@ jobs:
             $p = Start-Process $recv -ArgumentList 'db-info', '3', '--db', "`"$db`"" -Credential $cred -WorkingDirectory $work -LoadUserProfile `
                    -RedirectStandardOutput "$work\$u.out" -RedirectStandardError "$work\$u.err" -Wait -PassThru -WindowStyle Hidden
             $results[$u] = $p.ExitCode
-            Write-Output "--- $u: kod $($p.ExitCode)"; Get-Content "$work\$u.out", "$work\$u.err" -ErrorAction SilentlyContinue | Select-Object -First 8
+            Write-Output "--- ${u}: kod $($p.ExitCode)"; Get-Content "$work\$u.out", "$work\$u.err" -ErrorAction SilentlyContinue | Select-Object -First 8
           }
           Write-Output "::notice title=Uprawnienia do bazy::operator (grupa DnsMonitorPro-Operatorzy): kod $($results['dnsmon-operator']); użytkownik spoza grupy: kod $($results['dnsmon-zwykly'])"
           if ($results['dnsmon-operator'] -ne 0) { Write-Output "::error::Operator nie może odczytać bazy"; exit 1 }

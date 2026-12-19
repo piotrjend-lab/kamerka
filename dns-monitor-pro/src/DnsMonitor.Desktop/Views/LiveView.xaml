@@ -36,7 +36,7 @@
         <v:PageFooter DockPanel.Dock="Bottom"/>
         <DataGrid ItemsSource="{Binding Rows}" Style="{StaticResource Grid}" Margin="0,0,12,0">
             <DataGrid.Columns>
-                <DataGridTextColumn Header="Data i godzina" Binding="{Binding TimeText, Mode=OneWay}" SortMemberPath="TimestampMs" Width="190"/>
+                <DataGridTextColumn Header="Data i godzina" Binding="{Binding TimeText, Mode=OneWay}" SortMemberPath="TimestampMs" Width="190" MinWidth="180"/>
                 <DataGridTextColumn Header="Komputer" Binding="{Binding ComputerText, Mode=OneWay}" Width="2*" MinWidth="170">
                     <DataGridTextColumn.ElementStyle>
                         <Style TargetType="TextBlock">
@@ -51,10 +51,10 @@
                         </Style>
                     </DataGridTextColumn.ElementStyle>
                 </DataGridTextColumn>
-                <DataGridTextColumn Header="IP klienta" Binding="{Binding ClientIp, Mode=OneWay}" Width="140"/>
+                <DataGridTextColumn Header="IP klienta" Binding="{Binding ClientIp, Mode=OneWay}" Width="140" MinWidth="120"/>
                 <DataGridTextColumn Header="Domena" Binding="{Binding Domain, Mode=OneWay}" Width="4*" MinWidth="220"/>
-                <DataGridTextColumn Header="Typ" Binding="{Binding TypeText, Mode=OneWay}" SortMemberPath="QType" Width="80"/>
-                <DataGridTextColumn Header="Status" Binding="{Binding StatusText, Mode=OneWay}" SortMemberPath="RCode" Width="140">
+                <DataGridTextColumn Header="Typ" Binding="{Binding TypeText, Mode=OneWay}" SortMemberPath="QType" Width="80" MinWidth="64"/>
+                <DataGridTextColumn Header="Status" Binding="{Binding StatusText, Mode=OneWay}" SortMemberPath="RCode" Width="140" MinWidth="120">
                     <DataGridTextColumn.ElementStyle>
                         <Style TargetType="TextBlock">
                             <Setter Property="VerticalAlignment" Value="Center"/>
@@ -66,7 +66,7 @@
                         </Style>
                     </DataGridTextColumn.ElementStyle>
                 </DataGridTextColumn>
-                <DataGridTextColumn Header="Serwer DNS" Binding="{Binding ServerIp, Mode=OneWay}" Width="140"/>
+                <DataGridTextColumn Header="Serwer DNS" Binding="{Binding ServerIp, Mode=OneWay}" Width="140" MinWidth="120"/>
             </DataGrid.Columns>
         </DataGrid>
     </DockPanel>
