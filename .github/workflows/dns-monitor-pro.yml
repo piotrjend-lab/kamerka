@@ -173,6 +173,20 @@ jobs:
           $shots = @(Get-ChildItem "$dir\*.png" -ErrorAction SilentlyContinue)
           $shots | Format-Table Name, Length
           Write-Output "::notice title=Interfejs WPF::kod wyjścia=$code, zrzutów ekranu=$($shots.Count)"
+          # Podgląd diagnostyczny: pomniejszone zrzuty w dzienniku (base64), gdy artefaktu nie da się pobrać.
+          Add-Type -AssemblyName System.Drawing
+          $jpeg = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object { $_.MimeType -eq 'image/jpeg' }
+          $ep = New-Object System.Drawing.Imaging.EncoderParameters 1
+          $ep.Param[0] = New-Object System.Drawing.Imaging.EncoderParameter ([System.Drawing.Imaging.Encoder]::Quality), 55L
+          foreach ($s in ($shots | Where-Object { $_.Name -match 'Dark|08-Light' })) {
+            $img = [System.Drawing.Image]::FromFile($s.FullName)
+            $bmp = New-Object System.Drawing.Bitmap 1200, ([int](1200 * $img.Height / $img.Width))
+            $g = [System.Drawing.Graphics]::FromImage($bmp); $g.InterpolationMode = 'HighQualityBicubic'
+            $g.DrawImage($img, 0, 0, $bmp.Width, $bmp.Height); $g.Dispose(); $img.Dispose()
+            $ms = New-Object System.IO.MemoryStream; $bmp.Save($ms, $jpeg, $ep); $bmp.Dispose()
+            $b64 = [Convert]::ToBase64String($ms.ToArray())
+            for ($i = 0; $i -lt $b64.Length; $i += 3000) { Write-Output "SHOT|$($s.BaseName)|$($b64.Substring($i, [Math]::Min(3000, $b64.Length - $i)))" }
+          }
           if ($code -ne 0 -or $shots.Count -ne 14) { exit 1 }
 
       - uses: actions/upload-artifact@v4

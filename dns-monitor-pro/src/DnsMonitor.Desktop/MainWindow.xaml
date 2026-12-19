@@ -1,20 +1,9 @@
 <Window x:Class="DnsMonitor.Desktop.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:vm="clr-namespace:DnsMonitor.Desktop.ViewModels"
-        xmlns:v="clr-namespace:DnsMonitor.Desktop.Views"
-        Title="DNS Monitor Pro" Width="1480" Height="920" MinWidth="1080" MinHeight="680"
+                Title="DNS Monitor Pro" Width="1480" Height="920" MinWidth="1080" MinHeight="680"
         WindowStartupLocation="CenterScreen" UseLayoutRounding="True"
         Background="{DynamicResource AppBackgroundBrush}" Foreground="{DynamicResource TextBrush}">
-    <Window.Resources>
-        <DataTemplate DataType="{x:Type vm:DashboardViewModel}"><v:DashboardView/></DataTemplate>
-        <DataTemplate DataType="{x:Type vm:LiveViewModel}"><v:LiveView/></DataTemplate>
-        <DataTemplate DataType="{x:Type vm:HistoryViewModel}"><v:HistoryView/></DataTemplate>
-        <DataTemplate DataType="{x:Type vm:StatisticsViewModel}"><v:StatisticsView/></DataTemplate>
-        <DataTemplate DataType="{x:Type vm:AlertsViewModel}"><v:AlertsView/></DataTemplate>
-        <DataTemplate DataType="{x:Type vm:ComputersViewModel}"><v:ComputersView/></DataTemplate>
-        <DataTemplate DataType="{x:Type vm:SettingsViewModel}"><v:SettingsView/></DataTemplate>
-    </Window.Resources>
     <Grid>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="230"/>
@@ -76,6 +65,12 @@
                 </StackPanel>
                 <ListBox ItemsSource="{Binding Pages}" SelectedItem="{Binding CurrentPage}" Background="Transparent" BorderThickness="0"
                          Margin="8,0" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                            <Setter Property="VerticalContentAlignment" Value="Center"/>
+                        </Style>
+                    </ListBox.ItemContainerStyle>
                     <ListBox.ItemTemplate>
                         <DataTemplate>
                             <StackPanel Orientation="Horizontal" Margin="4,7">
@@ -102,7 +97,7 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
             </Border>
-            <ContentControl Content="{Binding CurrentPage}" Margin="22,18,10,10"/>
+            <ContentControl x:Name="PageHost" Margin="22,18,10,10" Focusable="False"/>
         </DockPanel>
     </Grid>
 </Window>
