@@ -186,8 +186,16 @@ static class Bench
 
         Console.WriteLine($"### Baza SQLite — {rows:N0} zdarzeń w oknie 180 dni");
         Console.WriteLine();
-        double ingestMs;
-        using (var store = new EventStore(db))
+        double ingestMs = 0;
+        bool reuse = File.Exists(db);
+        if (reuse)
+        {
+            using var conn = Database.OpenRead(db);
+            now = Convert.ToInt64(Database.Scalar(conn, "SELECT MAX(ts) FROM dns_events"));
+            start = now - span;
+            Console.WriteLine("- użyto istniejącej bazy (bez ponownego zapisu)");
+        }
+        else using (var store = new EventStore(db))
         {
             long col = new AdminStore(store).RegisterCollector(Guid.NewGuid(), "BENCH", "00", now);
             var stream = Guid.NewGuid();
@@ -217,26 +225,32 @@ static class Bench
             new Maintenance(store).Checkpoint();
         }
         long size = Database.FileSizeBytes(db);
-        Console.WriteLine($"- zapis: {rows:N0} zdarzeń w {ingestMs / 1000:F1} s = **{rows / (ingestMs / 1000):F0} zdarzeń/s** (paczki po 2000, jedna transakcja na paczkę, z agregatami)");
+        if (!reuse) Console.WriteLine($"- zapis: {rows:N0} zdarzeń w {ingestMs / 1000:F1} s = **{rows / (ingestMs / 1000):F0} zdarzeń/s** (paczki po 2000, jedna transakcja na paczkę, z agregatami)");
         Console.WriteLine($"- rozmiar pliku bazy: **{size / 1073741824.0:F2} GB** ({size / (double)rows:F0} B/zdarzenie łącznie z indeksami i agregatami)");
         Console.WriteLine();
 
         var q = new EventQuery(db);
         var s = new StatsQuery(db);
         long h = 3_600_000, d = 24 * h;
-        var results = new List<(string, double, string)>();
+        Console.WriteLine("| Operacja | Czas [ms] | Wynik |");
+        Console.WriteLine("|---|---:|---|");
+        void Report(string name, double ms, string info)
+        {
+            Console.WriteLine($"| {name} | {ms:F1} | {info} |");
+            Console.Out.Flush();
+        }
         void Measure(string name, Func<string> f)
         {
             string info = "";
             f(); // rozgrzanie pamięci podręcznej stron — drugi przebieg jest raportowany osobno
             double warm = Time(() => info = f());
-            results.Add((name, warm, info));
+            Report(name, warm, info);
         }
         void Cold(string name, Func<string> f)
         {
             string info = "";
             double ms = Time(() => info = f());
-            results.Add((name + " (pierwsze wykonanie)", ms, info));
+            Report(name + " (pierwsze wykonanie)", ms, info);
         }
 
         Cold("Historia: pierwsza strona, 24 h, bez filtrów", () => q.Search(new EventFilter { FromMs = now - d }, 200).Rows.Count + " wierszy");
@@ -293,8 +307,5 @@ static class Bench
             });
         }
 
-        Console.WriteLine("| Operacja | Czas [ms] | Wynik |");
-        Console.WriteLine("|---|---:|---|");
-        foreach (var (name, ms, info) in results) Console.WriteLine($"| {name} | {ms:F1} | {info} |");
     }
 }

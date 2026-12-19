@@ -46,28 +46,52 @@ public sealed class Maintenance(EventStore store)
         });
 
         // Domeny, do których nie odwołuje się już żadne zdarzenie ani agregat.
+        // Zbiór domen obecnych w agregatach dziennych budujemy jednym przebiegiem (tabela ma klucz (day, domain_id),
+        // więc sprawdzanie jej osobno dla każdej domeny oznaczałoby pełny skan na domenę).
+        store.Write((conn, tx) =>
+        {
+            Database.Exec(conn, "CREATE TEMP TABLE IF NOT EXISTS keep_domains(id INTEGER PRIMARY KEY)", tx);
+            Database.Exec(conn, "DELETE FROM temp.keep_domains", tx);
+            Database.Exec(conn, "INSERT OR IGNORE INTO temp.keep_domains SELECT domain_id FROM stats_day_domain", tx);
+        });
+        long lastId = 0;
         while (!ct.IsCancellationRequested)
         {
-            int n = store.Write((conn, tx) =>
+            // Przegląd słownika porcjami po kluczu głównym; warunki są sprawdzane w transakcji zapisu,
+            // więc domena, która w międzyczasie dostała nowe zdarzenie, nie zostanie usunięta.
+            var (scanned, deleted, maxId) = store.Write((conn, tx) =>
             {
+                using var range = conn.CreateCommand();
+                range.Transaction = tx;
+                range.CommandText = "SELECT COUNT(*), COALESCE(MAX(id), 0) FROM (SELECT id FROM domains WHERE id > $last ORDER BY id LIMIT 20000)";
+                range.Parameters.AddWithValue("$last", lastId);
+                long count, max;
+                using (var r = range.ExecuteReader())
+                {
+                    r.Read();
+                    count = r.GetInt64(0);
+                    max = r.GetInt64(1);
+                }
+                if (count == 0) return (0L, 0, lastId);
                 using var cmd = conn.CreateCommand();
                 cmd.Transaction = tx;
                 cmd.CommandText = """
-                    DELETE FROM domains WHERE id IN (
-                        SELECT d.id FROM domains d
-                        WHERE d.first_seen < $cut
-                          AND NOT EXISTS (SELECT 1 FROM dns_events e WHERE e.domain_id = d.id)
-                          AND NOT EXISTS (SELECT 1 FROM stats_day_domain s WHERE s.domain_id = d.id AND s.day >= $day)
-                        LIMIT 5000)
+                    DELETE FROM domains
+                    WHERE id > $last AND id <= $max AND first_seen < $cut
+                      AND NOT EXISTS (SELECT 1 FROM temp.keep_domains k WHERE k.id = domains.id)
+                      AND NOT EXISTS (SELECT 1 FROM dns_events e WHERE e.domain_id = domains.id)
                     """;
+                cmd.Parameters.AddWithValue("$last", lastId);
+                cmd.Parameters.AddWithValue("$max", max);
                 cmd.Parameters.AddWithValue("$cut", cutoffMs);
-                cmd.Parameters.AddWithValue("$day", cutoffMs / 86_400_000);
-                return cmd.ExecuteNonQuery();
+                return (count, cmd.ExecuteNonQuery(), max);
             });
-            result.DomainsDeleted += n;
-            if (n > 0) store.ClearDomainCache();
-            if (n < 5000) break;
+            if (scanned == 0) break;
+            lastId = maxId;
+            result.DomainsDeleted += deleted;
+            if (deleted > 0) store.ClearDomainCache();
         }
+        store.Write((conn, tx) => Database.Exec(conn, "DELETE FROM temp.keep_domains", tx));
 
         if (result.EventsDeleted > 0)
         {

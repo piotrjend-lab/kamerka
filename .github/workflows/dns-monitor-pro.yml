@@ -161,6 +161,27 @@ jobs:
           Get-ChildItem "$env:ProgramData\DnsMonitorPro\Collector\logs" | ForEach-Object { Get-Content $_.FullName -Tail 20 }
           if ($off -lt 30 -or $post -lt 30) { exit 1 }
 
+      - name: "Interfejs WPF: samokontrola wszystkich stron na danych z testu (zrzuty ekranu)"
+        shell: pwsh
+        run: |
+          $dir = "$env:RUNNER_TEMP\smoke"
+          $p = Start-Process "$env:ProgramFiles\DNS Monitor Pro\Desktop\DnsMonitorPro.exe" -ArgumentList '--smoke', $dir -PassThru
+          if (-not $p.WaitForExit(240000)) { $p.Kill(); Write-Output "::error::Aplikacja nie zakończyła samokontroli w 240 s" }
+          $code = $p.ExitCode
+          if (Test-Path "$dir\smoke.txt") { Get-Content "$dir\smoke.txt" -Encoding utf8 }
+          Get-ChildItem "$env:LOCALAPPDATA\DnsMonitorPro\logs" -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_.FullName -Tail 60 -Encoding utf8 }
+          $shots = @(Get-ChildItem "$dir\*.png" -ErrorAction SilentlyContinue)
+          $shots | Format-Table Name, Length
+          Write-Output "::notice title=Interfejs WPF::kod wyjścia=$code, zrzutów ekranu=$($shots.Count)"
+          if ($code -ne 0 -or $shots.Count -ne 14) { exit 1 }
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: DnsMonitorPro-zrzuty-ekranu
+          path: ${{ runner.temp }}/smoke/
+          if-no-files-found: warn
+
       - name: Odinstalowanie zachowuje dane
         shell: pwsh
         run: |

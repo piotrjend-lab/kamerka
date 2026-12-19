@@ -34,15 +34,25 @@ public partial class App : Application
         };
 
         base.OnStartup(e);
+        int smoke = Array.IndexOf(e.Args, "--smoke");
+        string? smokeDir = smoke >= 0 && smoke + 1 < e.Args.Length ? e.Args[smoke + 1] : null;
+        if (smokeDir != null) SmokeTest.Enable();
         ThemeService.Apply(UserPrefs.Load().Theme);
         var window = new MainWindow();
         MainWindow = window;
         window.Show();
+        if (smokeDir != null) _ = SmokeTest.RunAsync(window, smokeDir);
     }
 
     private void OnUnhandled(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
         Log.Error(e.Exception, "Nieobsłużony wyjątek interfejsu.");
+        if (SmokeTest.Active)
+        {
+            lock (SmokeTest.Errors) SmokeTest.Errors.Add("Nieobsłużony wyjątek interfejsu: " + e.Exception);
+            e.Handled = true;
+            return;
+        }
         MessageBox.Show("Wystąpił nieoczekiwany błąd:\n\n" + e.Exception.Message + "\n\nSzczegóły zapisano w dzienniku aplikacji.",
             "DNS Monitor Pro", MessageBoxButton.OK, MessageBoxImage.Error);
         e.Handled = true;
