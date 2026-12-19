@@ -64,10 +64,29 @@ public sealed class EtwDnsEventSource(int bufferSizeMb, Action<string>? diagnost
                     diagnostics?.Invoke($"Błąd dekodowania zdarzenia {id}: {ex.Message}");
                 }
             }
-            Interlocked.Exchange(ref _lost, session.EventsLost);
         };
+        // Licznik zgubionych zdarzeń odczytujemy raz na sekundę (to wywołanie systemowe), a nie przy każdym zdarzeniu.
+        // Po zatrzymaniu sesji odczyt kończy się błędem, dlatego ostatnia znana wartość pozostaje w _lost.
+        using var lostTimer = new Timer(_ =>
+        {
+            if (TryReadLost(session, out long lost)) Interlocked.Exchange(ref _lost, lost);
+        }, null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
         session.Source.Process();
-        Interlocked.Exchange(ref _lost, session.EventsLost);
+    }
+
+    private static bool TryReadLost(TraceEventSession session, out long lost)
+    {
+        lost = 0;
+        try
+        {
+            if (!session.IsActive) return false;
+            lost = session.EventsLost;
+            return true;
+        }
+        catch (Exception)
+        {
+            return false; // sesja została właśnie zatrzymana
+        }
     }
 
     /// <summary>
@@ -143,9 +162,14 @@ public sealed class EtwDnsEventSource(int bufferSizeMb, Action<string>? diagnost
                 .Select(n => $"{n}={AsString(data.PayloadByName(n))}({data.PayloadByName(n)?.GetType().Name})");
             output.WriteLine($"{data.TimeStamp:HH:mm:ss.fff} ID={(int)data.ID} {string.Join("; ", fields)}");
         };
-        using var timer = new Timer(_ => { try { session.Stop(); } catch (Exception) { } }, null, TimeSpan.FromSeconds(seconds), Timeout.InfiniteTimeSpan);
+        long lost = 0;
+        using var timer = new Timer(_ =>
+        {
+            if (TryReadLost(session, out long l)) lost = l;
+            try { session.Stop(); } catch (Exception) { /* sesja mogła już zostać zatrzymana */ }
+        }, null, TimeSpan.FromSeconds(seconds), Timeout.InfiniteTimeSpan);
         session.Source.Process();
-        output.WriteLine($"Odebrano zdarzeń: {count}; zgubionych przez ETW: {session.EventsLost}");
+        output.WriteLine($"Odebrano zdarzeń: {count}; zgubionych przez ETW: {lost}");
         return count;
     }
 }
