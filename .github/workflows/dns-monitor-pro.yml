@@ -161,6 +161,31 @@ jobs:
           Get-ChildItem "$env:ProgramData\DnsMonitorPro\Collector\logs" | ForEach-Object { Get-Content $_.FullName -Tail 20 }
           if ($off -lt 30 -or $post -lt 30) { exit 1 }
 
+      - name: "Uprawnienia: operator czyta bazę, zwykły użytkownik nie"
+        shell: pwsh
+        run: |
+          $recv = "$env:ProgramFiles\DNS Monitor Pro\Receiver\DnsMonitor.Receiver.exe"
+          $db = "$env:ProgramData\DnsMonitorPro\Receiver\data\dnsmonitor.db"
+          $chars = [char[]](48..57 + 65..90 + 97..122)
+          $plain = (-join (1..20 | ForEach-Object { $chars | Get-Random })) + "aA1!"
+          $sec = ConvertTo-SecureString $plain -AsPlainText -Force
+          $work = "$env:PUBLIC\dnsmon-acl"; New-Item -ItemType Directory -Force $work | Out-Null
+          icacls $work /grant "*S-1-5-32-545:(OI)(CI)M" | Out-Null
+          $results = @{}
+          foreach ($u in 'dnsmon-operator', 'dnsmon-zwykly') {
+            New-LocalUser -Name $u -Password $sec -AccountNeverExpires | Out-Null
+            Add-LocalGroupMember -Group 'Users' -Member $u
+            if ($u -eq 'dnsmon-operator') { Add-LocalGroupMember -Group 'DnsMonitorPro-Operatorzy' -Member $u }
+            $cred = New-Object System.Management.Automation.PSCredential("$env:COMPUTERNAME\$u", $sec)
+            $p = Start-Process $recv -ArgumentList 'db-info', '3', '--db', "`"$db`"" -Credential $cred -WorkingDirectory $work -LoadUserProfile `
+                   -RedirectStandardOutput "$work\$u.out" -RedirectStandardError "$work\$u.err" -Wait -PassThru -WindowStyle Hidden
+            $results[$u] = $p.ExitCode
+            Write-Output "--- $u: kod $($p.ExitCode)"; Get-Content "$work\$u.out", "$work\$u.err" -ErrorAction SilentlyContinue | Select-Object -First 8
+          }
+          Write-Output "::notice title=Uprawnienia do bazy::operator (grupa DnsMonitorPro-Operatorzy): kod $($results['dnsmon-operator']); użytkownik spoza grupy: kod $($results['dnsmon-zwykly'])"
+          if ($results['dnsmon-operator'] -ne 0) { Write-Output "::error::Operator nie może odczytać bazy"; exit 1 }
+          if ($results['dnsmon-zwykly'] -eq 0) { Write-Output "::error::Użytkownik spoza grupy odczytał bazę"; exit 1 }
+
       - name: "Interfejs WPF: samokontrola wszystkich stron na danych z testu (zrzuty ekranu)"
         shell: pwsh
         run: |

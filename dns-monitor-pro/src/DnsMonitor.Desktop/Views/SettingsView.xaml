@@ -30,8 +30,8 @@
                         <TextBlock Text="KOLEKTORY (SERWERY DNS)" Style="{StaticResource CardTitle}"/>
                         <DataGrid ItemsSource="{Binding Collectors}" SelectedItem="{Binding SelectedCollector}" Style="{StaticResource Grid}" MaxHeight="220" SelectionMode="Single">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="Nazwa" Binding="{Binding Name, Mode=OneWay}" Width="*"/>
-                                <DataGridTextColumn Header="Host" Binding="{Binding Host, Mode=OneWay}" Width="*"/>
+                                <DataGridTextColumn Header="Nazwa" Binding="{Binding Name, Mode=OneWay}" Width="*" MinWidth="120"/>
+                                <DataGridTextColumn Header="Host" Binding="{Binding Host, Mode=OneWay}" Width="*" MinWidth="120"/>
                                 <DataGridTextColumn Header="Adres IP" Binding="{Binding RemoteIp, Mode=OneWay}" Width="130"/>
                                 <DataGridTextColumn Header="Stan" Binding="{Binding State, Mode=OneWay}" Width="130"/>
                                 <DataGridTextColumn Header="Ostatni kontakt" Binding="{Binding LastSeen, Mode=OneWay}" Width="165"/>

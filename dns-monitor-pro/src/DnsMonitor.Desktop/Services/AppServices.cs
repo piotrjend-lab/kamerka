@@ -47,8 +47,10 @@ public static class ThemeService
         var palette = new ResourceDictionary { Source = new Uri($"Themes/{Current}.xaml", UriKind.Relative) };
         for (int i = 0; i < dictionaries.Count; i++)
         {
+            // Dokładne dopasowanie do własnej palety: słownik motywu Fluent dodawany przez WPF (…/Fluent.Dark.xaml)
+            // ma podobną nazwę i nie może zostać podmieniony.
             var src = dictionaries[i].Source?.OriginalString ?? "";
-            if (src.EndsWith("Dark.xaml", StringComparison.OrdinalIgnoreCase) || src.EndsWith("Light.xaml", StringComparison.OrdinalIgnoreCase))
+            if (src.Equals("Themes/Dark.xaml", StringComparison.OrdinalIgnoreCase) || src.Equals("Themes/Light.xaml", StringComparison.OrdinalIgnoreCase))
             {
                 dictionaries[i] = palette;
                 Changed?.Invoke();
