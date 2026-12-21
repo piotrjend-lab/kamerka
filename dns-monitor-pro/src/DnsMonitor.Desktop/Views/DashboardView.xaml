@@ -1,0 +1,71 @@
+<UserControl x:Class="DnsMonitor.Desktop.Views.DashboardView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:oxy="http://oxyplot.org/wpf" xmlns:v="clr-namespace:DnsMonitor.Desktop.Views">
+    <DockPanel>
+        <TextBlock DockPanel.Dock="Top" Text="Dashboard" Style="{StaticResource PageTitle}"/>
+        <v:PageFooter DockPanel.Dock="Bottom"/>
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <UniformGrid Rows="1">
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel><TextBlock Text="ZAPYTANIA / S (TERAZ)" Style="{StaticResource CardTitle}"/><TextBlock Text="{Binding QpsNow}" Style="{StaticResource KpiValue}" Foreground="{DynamicResource AccentBrush}"/></StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel><TextBlock Text="ZAPYTANIA (24 H)" Style="{StaticResource CardTitle}"/><TextBlock Text="{Binding Queries24h}" Style="{StaticResource KpiValue}"/></StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel><TextBlock Text="BŁĘDY (24 H)" Style="{StaticResource CardTitle}"/><TextBlock Text="{Binding Errors24h}" Style="{StaticResource KpiValue}" FontSize="22"/></StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel><TextBlock Text="UNIKALNE DOMENY (24 H)" Style="{StaticResource CardTitle}"/><TextBlock Text="{Binding UniqueDomains24h}" Style="{StaticResource KpiValue}"/></StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel><TextBlock Text="AKTYWNE ADRESY (24 H)" Style="{StaticResource CardTitle}"/><TextBlock Text="{Binding ActiveClients24h}" Style="{StaticResource KpiValue}"/></StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="OTWARTE ALERTY" Style="{StaticResource CardTitle}"/>
+                            <TextBlock Text="{Binding OpenAlerts}" Style="{StaticResource KpiValue}"/>
+                            <Button Content="Pokaż" Command="{Binding ShowAlertsCommand}" HorizontalAlignment="Left" Margin="0,6,0,0" Padding="10,2"/>
+                        </StackPanel>
+                    </Border>
+                </UniformGrid>
+                <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel><TextBlock Text="ZAPYTANIA DNS NA SEKUNDĘ — OSTATNIE 5 MINUT" Style="{StaticResource CardTitle}"/><oxy:PlotView Model="{Binding PerSecondChart}" Height="250" Background="Transparent"/></StackPanel>
+                    </Border>
+                    <Border Grid.Column="1" Style="{StaticResource Card}">
+                        <StackPanel><TextBlock Text="ZAPYTANIA DNS NA GODZINĘ — OSTATNIE 24 GODZINY" Style="{StaticResource CardTitle}"/><oxy:PlotView Model="{Binding PerHourChart}" Height="250" Background="Transparent"/></StackPanel>
+                    </Border>
+                </Grid>
+                <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel><TextBlock Text="NAJAKTYWNIEJSZE KOMPUTERY — OSTATNIA GODZINA" Style="{StaticResource CardTitle}"/><oxy:PlotView Model="{Binding TopClientsChart}" Height="270" Background="Transparent"/></StackPanel>
+                    </Border>
+                    <Border Grid.Column="1" Style="{StaticResource Card}">
+                        <StackPanel><TextBlock Text="NAJCZĘŚCIEJ ODPYTYWANE DOMENY — OSTATNIA GODZINA" Style="{StaticResource CardTitle}"/><oxy:PlotView Model="{Binding TopDomainsChart}" Height="270" Background="Transparent"/></StackPanel>
+                    </Border>
+                </Grid>
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="KOLEKTORY I BAZA DANYCH" Style="{StaticResource CardTitle}"/>
+                        <TextBlock Text="{Binding DatabaseInfo}" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,8" TextWrapping="Wrap"/>
+                        <ItemsControl ItemsSource="{Binding Collectors}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Style="{StaticResource Muted}" Margin="0,2">
+                                        <Run Text="{Binding Name, Mode=OneWay}" FontWeight="SemiBold"/>
+                                        <Run Text=" · host: "/><Run Text="{Binding Host, Mode=OneWay}"/>
+                                        <Run Text=" · adres: "/><Run Text="{Binding RemoteIp, Mode=OneWay}"/>
+                                        <Run Text=" · w buforze: "/><Run Text="{Binding SpoolPending, Mode=OneWay, StringFormat=N0}"/>
+                                        <Run Text=" · zgubione przez ETW: "/><Run Text="{Binding EtwLost, Mode=OneWay, StringFormat=N0}"/>
+                                    </TextBlock>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

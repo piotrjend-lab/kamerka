@@ -1,0 +1,84 @@
+<UserControl x:Class="DnsMonitor.Desktop.Views.HistoryView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:oxy="http://oxyplot.org/wpf" xmlns:v="clr-namespace:DnsMonitor.Desktop.Views">
+    <DockPanel>
+        <TextBlock DockPanel.Dock="Top" Text="Historia zapytań DNS" Style="{StaticResource PageTitle}"/>
+        <WrapPanel DockPanel.Dock="Top">
+            <v:RangePicker DataContext="{Binding Range}"/>
+            <StackPanel Style="{StaticResource Field}">
+                <TextBlock Text="Szukaj (domena, IP, komputer)" Style="{StaticResource FieldLabel}"/>
+                <TextBox Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" Width="230"/>
+            </StackPanel>
+            <StackPanel Style="{StaticResource Field}">
+                <TextBlock Text="Komputer" Style="{StaticResource FieldLabel}"/>
+                <TextBox Text="{Binding FilterComputer, UpdateSourceTrigger=PropertyChanged}" Width="160"/>
+            </StackPanel>
+            <StackPanel Style="{StaticResource Field}">
+                <TextBlock Text="IP klienta" Style="{StaticResource FieldLabel}"/>
+                <TextBox Text="{Binding FilterIp, UpdateSourceTrigger=PropertyChanged}" Width="150" ToolTip="Dokładny adres lub początek, np. 192.168.10."/>
+            </StackPanel>
+            <StackPanel Style="{StaticResource Field}">
+                <TextBlock Text="Domena" Style="{StaticResource FieldLabel}"/>
+                <TextBox Text="{Binding FilterDomain, UpdateSourceTrigger=PropertyChanged}" Width="220" ToolTip="Fragment nazwy; * zastępuje dowolny ciąg"/>
+            </StackPanel>
+            <StackPanel Style="{StaticResource Field}">
+                <TextBlock Text="Typ zapytania" Style="{StaticResource FieldLabel}"/>
+                <ComboBox ItemsSource="{Binding Types}" SelectedItem="{Binding SelectedType}" DisplayMemberPath="Label" MinWidth="150"/>
+            </StackPanel>
+            <StackPanel Style="{StaticResource Field}">
+                <TextBlock Text="Status" Style="{StaticResource FieldLabel}"/>
+                <ComboBox ItemsSource="{Binding Statuses}" SelectedItem="{Binding SelectedStatus}" DisplayMemberPath="Label" MinWidth="200"/>
+            </StackPanel>
+            <CheckBox Content="Tylko niezidentyfikowane" IsChecked="{Binding OnlyUnidentified}" VerticalAlignment="Bottom" Margin="0,0,14,14"/>
+        </WrapPanel>
+        <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+            <Button Content="Szukaj" Command="{Binding SearchCommand}" IsDefault="True" MinWidth="110" Margin="0,0,8,4"/>
+            <Button Content="Wyczyść filtry" Command="{Binding ClearCommand}" Margin="0,0,8,4"/>
+            <Button Content="Eksport do CSV" Command="{Binding ExportCommand}" Margin="0,0,8,4"/>
+            <Button Content="Anuluj" Command="{Binding CancelCommand}" Margin="0,0,24,4" Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}"/>
+            <TextBlock Text="{Binding ResultText}" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,24,4"/>
+            <TextBlock Text="Wierszy na stronę:" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,6,4"/>
+            <ComboBox ItemsSource="{Binding PageSizes}" SelectedItem="{Binding PageSize}" Width="90" Margin="0,0,16,4"/>
+            <Button Content="« Pierwsza" Command="{Binding FirstPageCommand}" IsEnabled="{Binding HasPrevious}" Margin="0,0,6,4"/>
+            <Button Content="‹ Poprzednia" Command="{Binding PreviousPageCommand}" IsEnabled="{Binding HasPrevious}" Margin="0,0,6,4"/>
+            <TextBlock VerticalAlignment="Center" Margin="6,0,12,4" Foreground="{DynamicResource TextBrush}">
+                <Run Text="Strona "/><Run Text="{Binding PageNumber, Mode=OneWay}"/>
+            </TextBlock>
+            <Button Content="Następna ›" Command="{Binding NextPageCommand}" IsEnabled="{Binding HasNext}" Margin="0,0,6,4"/>
+        </WrapPanel>
+        <v:PageFooter DockPanel.Dock="Bottom"/>
+        <DataGrid ItemsSource="{Binding Rows}" Style="{StaticResource Grid}" Margin="0,0,12,0">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Data i godzina" Binding="{Binding TimeText, Mode=OneWay}" SortMemberPath="TimestampMs" Width="190" MinWidth="180"/>
+                <DataGridTextColumn Header="Komputer" Binding="{Binding ComputerText, Mode=OneWay}" Width="2*" MinWidth="170">
+                    <DataGridTextColumn.ElementStyle>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="VerticalAlignment" Value="Center"/>
+                            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsIdentified}" Value="False">
+                                    <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}"/>
+                                    <Setter Property="FontStyle" Value="Italic"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </DataGridTextColumn.ElementStyle>
+                </DataGridTextColumn>
+                <DataGridTextColumn Header="IP klienta" Binding="{Binding ClientIp, Mode=OneWay}" Width="140" MinWidth="120"/>
+                <DataGridTextColumn Header="Domena" Binding="{Binding Domain, Mode=OneWay}" Width="4*" MinWidth="220"/>
+                <DataGridTextColumn Header="Typ" Binding="{Binding TypeText, Mode=OneWay}" SortMemberPath="QType" Width="80" MinWidth="64"/>
+                <DataGridTextColumn Header="Status" Binding="{Binding StatusText, Mode=OneWay}" SortMemberPath="RCode" Width="140" MinWidth="120">
+                    <DataGridTextColumn.ElementStyle>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="VerticalAlignment" Value="Center"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsError}" Value="True">
+                                    <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </DataGridTextColumn.ElementStyle>
+                </DataGridTextColumn>
+                <DataGridTextColumn Header="Serwer DNS" Binding="{Binding ServerIp, Mode=OneWay}" Width="140" MinWidth="120"/>
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</UserControl>

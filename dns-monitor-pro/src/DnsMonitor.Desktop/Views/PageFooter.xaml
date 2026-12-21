@@ -1,0 +1,12 @@
+<UserControl x:Class="DnsMonitor.Desktop.Views.PageFooter" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:oxy="http://oxyplot.org/wpf" xmlns:v="clr-namespace:DnsMonitor.Desktop.Views">
+    <Grid Margin="0,6,12,0">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="160"/>
+        </Grid.ColumnDefinitions>
+        <TextBlock Text="{Binding Message}" Style="{StaticResource Muted}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
+                   ToolTip="{Binding Message}"/>
+        <ProgressBar Grid.Column="1" IsIndeterminate="True" Height="4" VerticalAlignment="Center"
+                     Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}"/>
+    </Grid>
+</UserControl>
